@@ -66,19 +66,36 @@ class Detector:
     def load(self):
         """Download and load the YOLO model (called once at startup)."""
         try:
+            import torch
             from ultralytics import YOLO
+
+            # PyTorch 2.6+ changed weights_only default to True, which breaks
+            # Ultralytics model loading. Patch torch.load to force weights_only=False
+            # for trusted Ultralytics checkpoints only.
+            _original_torch_load = torch.load
+
+            def _patched_torch_load(f, *args, **kwargs):
+                kwargs.setdefault("weights_only", False)
+                return _original_torch_load(f, *args, **kwargs)
+
+            torch.load = _patched_torch_load
 
             logger.info("Loading YOLO model: %s", settings.YOLO_MODEL)
             self._model = YOLO(settings.YOLO_MODEL)
-            # Warm up
+
+            # Restore original torch.load after model is loaded
+            torch.load = _original_torch_load
+
+            # Warm up with a dummy frame so first real frame isn't slow
             dummy = np.zeros((640, 640, 3), dtype=np.uint8)
             self._model(dummy, verbose=False)
             logger.info("YOLO model loaded and warmed up.")
+
         except Exception as exc:
             logger.error("Failed to load YOLO model: %s", exc)
             raise RuntimeError(
                 f"Could not load YOLO model '{settings.YOLO_MODEL}'. "
-                "Run: pip install ultralytics && python -c \"from ultralytics import YOLO; YOLO('yolov8n.pt')\""
+                "Try: pip install -U ultralytics torch torchvision"
             ) from exc
 
     @property
