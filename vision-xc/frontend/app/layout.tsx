@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Sentinel AI — Smart Surveillance",
+  title: "Vision XC — Smart Surveillance",
   description: "Real-time AI-powered surveillance dashboard",
   icons: { icon: "/favicon.ico" },
 };
